@@ -1,0 +1,357 @@
+<!-- Name: Kaia Bahar -->
+<!-- Course: CS361 (Software Eng I) -->
+<!-- Assignment: Assignment 9: Big Pool Implementation, Integration (Milestone #3) [Portfolio] -->
+<!-- Description: FitTrack app page structure and UI markup: Welcome page, Create Account, Sign-In/Out, Homescreen, -->
+<!--              Log Workout, Save Confirmation, HR Zone, Target Muscle Exercises, and Biometric Trends -->
+
+
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fit Track</title>
+    <link rel="icon" type="image/png" href="/assets/fit-track-favicon.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/assets/fit-track-favicon.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="logo" data-view="welcome" aria-label="Fit Track home">
+          <img src="/assets/fit-track-logo.png" alt="" />
+        </button>
+        <nav aria-label="Primary navigation">
+          <button data-view="welcome">Welcome</button>
+          <button data-view="create">Create Account</button>
+          <button data-view="signin">Sign In</button>
+          <button data-view="home" class="private-nav">Home</button>
+          <button data-view="workout" class="private-nav">Log Workout</button>
+          <button id="signOutButton" class="private-nav">Sign Out</button>
+        </nav>
+      </header>
+
+      <main>
+        <section class="screen hero-screen active" id="welcome">
+          <div class="copy-panel">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <p>track your workouts, monitor your progress, and easily stay consistent with your fitness goals</p>
+            <div class="button-stack">
+              <button class="primary light" data-view="create">Create Account</button>
+              <button class="primary light" data-view="signin">Sign In</button>
+            </div>
+          </div>
+          <div class="photo-panel" aria-hidden="true"></div>
+          <section class="mission" aria-label="Main focus and mission statement">
+            <h2>Main Focus/Mission Statement</h2>
+            <div class="mission-grid">
+              <p><strong>1</strong><span>Stay organized and log all key details of your fitness journey. Come to every workout feeling well-prepared.</span></p>
+              <p><strong>2</strong><span>Completely free. Only takes less than a minute to sign up and get started.</span></p>
+            </div>
+          </section>
+        </section>
+
+        <section class="screen form-screen" id="create">
+          <form class="auth-form" id="createForm">
+            <h2>Create Account</h2>
+            <input name="name" placeholder="Name" autocomplete="name" />
+            <input name="email" type="email" placeholder="E-mail*" autocomplete="email" required />
+            <input name="password" type="password" placeholder="Password*" required />
+            <input name="confirmPassword" type="password" placeholder="Password Confirmation" required />
+            <button class="primary dark auth-submit" type="submit">
+              <span>Sign Up</span>
+              <svg class="button-arrow" viewBox="0 0 64 24" aria-hidden="true">
+                <path d="M3 12h50M42 3l11 9-11 9" />
+              </svg>
+            </button>
+            <p class="status" id="createStatus">Your email will only be used to send receipts and your information will be secured.</p>
+          </form>
+        </section>
+
+        <section class="screen form-screen" id="signin">
+          <form class="auth-form compact" id="signinForm">
+            <h2>Sign In</h2>
+            <input name="email" type="email" placeholder="E-mail*" autocomplete="email" required />
+            <input name="password" type="password" placeholder="Password*" required />
+            <button class="primary dark auth-submit" type="submit">
+              <span>Sign In</span>
+              <svg class="button-arrow" viewBox="0 0 64 24" aria-hidden="true">
+                <path d="M3 12h50M42 3l11 9-11 9" />
+              </svg>
+            </button>
+            <p class="status" id="signinStatus"></p>
+            <p class="status helper-message" id="signinHelp">Don’t have an account? Please go back and create one.</p>
+            <button class="back-button" type="button" data-view="create" aria-label="Back to create account">←</button>
+          </form>
+        </section>
+
+        <section class="screen hero-screen" id="home">
+          <div class="copy-panel steps">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <p>welcome to FIT TRACK, <span id="homeUserName">athlete</span>.</p>
+            <div class="instruction-accordion">
+              <button
+                class="accordion-toggle"
+                id="instructionToggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="instructionPanel"
+                data-tooltip="Click here to view instructions on how to use the workout logger"
+              >
+                <span>How to Log a Workout</span>
+                <span class="accordion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+              <ol class="accordion-panel" id="instructionPanel" aria-hidden="true">
+                <li><strong>1</strong><span>Enter workout type</span></li>
+                <li><strong>2</strong><span>Add exercises: enter target muscles, reps, sets & weights used</span></li>
+                <li><strong>3</strong><span>Enter duration</span></li>
+                <li><strong>4</strong><span>Select intensity</span></li>
+                <li><strong>5</strong><span>Press ‘SAVE WORKOUT’</span></li>
+              </ol>
+            </div>
+          </div>
+          <div class="photo-panel" aria-hidden="true"></div>
+          <div class="wide-actions" aria-label="Fit Track feature shortcuts">
+            <button class="home-action" data-view="workout" aria-label="Log workout">
+              <span class="home-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="img">
+                  <path d="M15 27v10M21 23v18M27 29h10M43 23v18M49 27v10" />
+                  <path d="M12 32h40" />
+                </svg>
+              </span>
+              <span class="home-action-label">Log Workout</span>
+            </button>
+            <button class="home-action" data-view="heartRate" aria-label="Open heart rate zone">
+              <span class="home-action-icon" aria-hidden="true">
+                <img class="heart-icon-image" src="/assets/heartrateicon.png" alt="" />
+              </span>
+              <span class="home-action-label">Heart Rate<br />Zone</span>
+            </button>
+            <button class="home-action pending-action" type="button" aria-label="Target muscle exercises coming soon">
+              <span class="home-action-icon" aria-hidden="true">
+                <img src="/assets/targetexerciseicon.png" alt="" />
+              </span>
+              <span class="home-action-label">Target Muscle<br />Exercises</span>
+            </button>
+            <button class="home-action pending-action" type="button" aria-label="Biometric trends coming soon">
+              <span class="home-action-icon" aria-hidden="true">
+                <img src="/assets/biotrends.png" alt="" />
+              </span>
+              <span class="home-action-label">Biometric<br />Trends</span>
+            </button>
+            <button class="home-action" id="homeSignOut" aria-label="Sign out">
+              <span class="home-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="img">
+                  <path d="M28 18H14v28h14" />
+                  <path d="M30 32h20" />
+                  <path d="M42 22l10 10-10 10" />
+                </svg>
+              </span>
+              <span class="home-action-label">Sign Out</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="screen heart-rate-screen" id="heartRate">
+          <div class="workout-header">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <h2>Heart Rate Zone</h2>
+          </div>
+
+          <div class="heart-rate-layout">
+            <form id="heartRateForm" class="heart-rate-form">
+              <div class="form-section-title">Workout Intensity</div>
+              <label>
+                <span>Age <b>*</b></span>
+                <input name="age" type="number" min="1" max="120" placeholder="e.g. 25" required />
+              </label>
+              <label>
+                <span>Average HR <b>*</b></span>
+                <input name="average_heart_rate" type="number" min="30" max="240" placeholder="e.g. 148" required />
+              </label>
+              <label>
+                <span>Workout type</span>
+                <input name="workout_type" placeholder="e.g. strength training" />
+              </label>
+
+              <div class="form-section-title">Target Range</div>
+              <label>
+                <span>Resting HR</span>
+                <input name="resting_heart_rate" type="number" min="30" max="120" placeholder="e.g. 70" />
+              </label>
+              <label>
+                <span>Target intensity</span>
+                <select name="desired_intensity">
+                  <option value="">Skip target range</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="vigorous">Vigorous</option>
+                </select>
+              </label>
+
+              <p class="status" id="heartRateStatus"></p>
+              <button class="primary dark save-button" type="submit">Analyze Heart Rate</button>
+            </form>
+
+            <section class="heart-rate-results" id="heartRateResults" aria-live="polite">
+              <h3>Results</h3>
+              <div class="metric-grid">
+                <article>
+                  <span>Zone</span>
+                  <strong id="hrZone">--</strong>
+                </article>
+                <article>
+                  <span>Intensity</span>
+                  <strong id="hrIntensity">--</strong>
+                </article>
+                <article>
+                  <span id="hrPercentLabel">% of Max HR</span>
+                  <strong id="hrPercent">--</strong>
+                </article>
+                <article>
+                  <span>Max HR</span>
+                  <strong id="hrMax">--</strong>
+                </article>
+              </div>
+              <p id="hrMessage">Enter heart-rate data to classify your workout effort.</p>
+              <div class="target-result">
+                <span>Target Heart Rate Range</span>
+                <strong id="hrTargetRange">Optional</strong>
+                <p id="hrTargetMessage">Add resting heart rate and target intensity to calculate a training range.</p>
+              </div>
+              <button class="primary dark save-heart-rate-button" id="saveHeartRateRecord" type="button" disabled>Save Average HR</button>
+            </section>
+          </div>
+        </section>
+
+        <section class="screen log-screen" id="workout">
+          <div class="workout-header">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <h2>Log Workout</h2>
+          </div>
+          <form id="workoutForm" class="workout-form">
+            <label>
+              <span>Exercise type <b>*</b></span>
+              <input name="type" placeholder="e.g. Running, Strength Training, Yoga, etc..." required />
+            </label>
+
+            <div class="exercise-block">
+              <span class="block-label">Exercises</span>
+              <div class="exercise-table">
+                <div class="exercise-topline">
+                  <select id="targetMuscle">
+                    <option>Quads & Hamstring</option>
+                    <option>Chest</option>
+                    <option>Back</option>
+                    <option>Shoulders</option>
+                    <option>Core</option>
+                    <option>Full Body</option>
+                    <option>Glutes</option>
+                    <option>Calves</option>
+                    <option>Biceps & Triceps</option>
+                  </select>
+                  <span id="exerciseCount">4</span>
+                </div>
+                <div class="table-head">
+                  <span>Exercise Name</span>
+                  <span>Muscle Group</span>
+                  <span>Sets x Reps</span>
+                  <span>Weight</span>
+                </div>
+                <div id="exerciseRows"></div>
+                <div class="table-actions">
+                  <button type="button" id="addExercise">+ Add Exercise</button>
+                  <button type="button" id="deleteExercise">⌫ Delete Exercise</button>
+                </div>
+              </div>
+            </div>
+
+            <label>
+              <span>Duration <b>*</b></span>
+              <input name="duration" placeholder="e.g. 60 mins" required />
+            </label>
+
+            <fieldset class="intensity">
+              <legend>Intensity <b>*</b></legend>
+              <label><input type="radio" name="intensity" value="Easy" checked /><span>Easy</span></label>
+              <label><input type="radio" name="intensity" value="Medium" /><span>Medium</span></label>
+              <label><input type="radio" name="intensity" value="Hard" /><span>Hard</span></label>
+            </fieldset>
+
+            <p class="required-note">Required entry <b>*</b>: These are the minimum workout detail fields which must be entered into the workout logger.</p>
+            <p class="status" id="workoutStatus"></p>
+            <button class="primary dark save-button" type="submit">Save Workout</button>
+          </form>
+        </section>
+
+        <section class="screen hero-screen confirmation-screen" id="confirm">
+          <div class="copy-panel">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <p>Workout saved!<br />Your workout was successfully recorded.</p>
+            <div class="checkmark">✓</div>
+            <div class="button-stack">
+              <button class="primary light" data-view="home">Return Home</button>
+              <button class="primary light" data-view="workout">Log New Workout</button>
+            </div>
+            <p class="status" id="confirmStatus"></p>
+          </div>
+          <div class="photo-panel" aria-hidden="true"></div>
+          <div class="icon-actions confirmation-actions">
+            <button id="editWorkout" aria-label="Edit workout">
+              <span class="action-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="img">
+                  <path d="M13 47v8h8l29-29-8-8z" />
+                  <path d="M38 22l8 8" />
+                  <path d="M12 55h38" />
+                </svg>
+              </span>
+              <span class="action-label">Edit Workout</span>
+            </button>
+            <button id="deleteWorkout" aria-label="Delete workout">
+              <span class="action-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="img">
+                  <path d="M18 20h28" />
+                  <path d="M25 20v-6h14v6" />
+                  <path d="M23 26l2 28h14l2-28" />
+                  <path d="M29 31v17M35 31v17" />
+                </svg>
+              </span>
+              <span class="action-label">Delete Workout</span>
+            </button>
+            <button id="downloadWorkout" aria-label="Download workout">
+              <span class="action-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="img">
+                  <path d="M32 10v31" />
+                  <path d="M20 30l12 12 12-12" />
+                  <path d="M18 54h28" />
+                </svg>
+              </span>
+              <span class="action-label">Download Workout</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="deleteDialog">
+      <p>Are you sure you want to <strong>delete</strong> this workout?</p>
+      <p>Deleting this workout will result in loss of data and cannot be recovered.</p>
+      <div>
+        <button class="primary light" id="confirmDelete">Yes</button>
+        <button class="primary light" id="cancelDelete">Cancel</button>
+      </div>
+    </dialog>
+
+    <script src="/app.js?v=heart-rate-save-20260528" type="module"></script>
+  </body>
+</html>
