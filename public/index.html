@@ -15,7 +15,7 @@
     <link rel="icon" type="image/png" href="/assets/fit-track-favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/assets/fit-track-favicon.png" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=cardio-trends-20260602e" />
   </head>
   <body>
     <div class="app-shell">
@@ -135,13 +135,13 @@
               </span>
               <span class="home-action-label">Heart Rate<br />Zone</span>
             </button>
-            <button class="home-action pending-action" type="button" aria-label="Target muscle exercises coming soon">
+            <button class="home-action" data-view="targetMuscleExercises" aria-label="Open target muscle exercises">
               <span class="home-action-icon" aria-hidden="true">
                 <img src="/assets/targetexerciseicon.png" alt="" />
               </span>
               <span class="home-action-label">Target Muscle<br />Exercises</span>
             </button>
-            <button class="home-action pending-action" type="button" aria-label="Biometric trends coming soon">
+            <button class="home-action" data-view="biometricTrends" aria-label="Open biometric trends">
               <span class="home-action-icon" aria-hidden="true">
                 <img src="/assets/biotrends.png" alt="" />
               </span>
@@ -181,6 +181,10 @@
               <label>
                 <span>Workout type</span>
                 <input name="workout_type" placeholder="e.g. strength training" />
+              </label>
+              <label>
+                <span>Duration mins <b>*</b></span>
+                <input name="duration_mins" type="number" min="1" placeholder="e.g. 45" required />
               </label>
 
               <div class="form-section-title">Target Range</div>
@@ -232,6 +236,139 @@
           </div>
         </section>
 
+        <section class="screen target-muscle-screen" id="targetMuscleExercises">
+          <div class="workout-header">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <h2>Target Muscle Exercises</h2>
+          </div>
+
+          <div class="target-muscle-layout">
+            <form id="targetExerciseForm" class="target-muscle-form">
+              <div class="form-section-title">Exercise Recommendations</div>
+              <label>
+                <span>Target muscle <b>*</b></span>
+                <select id="targetExerciseMuscle" name="target_muscle" required>
+                  <option value="">Choose a muscle group</option>
+                  <option value="quads">Quads</option>
+                  <option value="hamstrings">Hamstrings</option>
+                  <option value="glutes">Glutes</option>
+                  <option value="chest">Chest</option>
+                  <option value="back">Back</option>
+                  <option value="shoulders">Shoulders</option>
+                  <option value="core">Core</option>
+                  <option value="biceps">Biceps</option>
+                  <option value="triceps">Triceps</option>
+                  <option value="calves">Calves</option>
+                </select>
+              </label>
+              <label>
+                <span>Equipment</span>
+                <select name="equipment">
+                  <option value="">Any equipment</option>
+                  <option value="bodyweight">Bodyweight</option>
+                  <option value="dumbbell">Dumbbell</option>
+                  <option value="barbell">Barbell</option>
+                  <option value="machine">Machine</option>
+                  <option value="cable">Cable</option>
+                  <option value="kettlebell">Kettlebell</option>
+                  <option value="resistance_band">Resistance Band</option>
+                </select>
+              </label>
+              <label>
+                <span>Difficulty</span>
+                <select name="difficulty">
+                  <option value="">Any difficulty</option>
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </label>
+
+              <p class="status" id="targetExerciseStatus"></p>
+              <button class="primary dark save-button" type="submit">Find Exercises</button>
+              <button class="primary dark save-button secondary-download-button" id="downloadExercises" type="button" disabled>Download Exercises</button>
+            </form>
+
+            <section class="target-exercise-results" aria-live="polite">
+              <h3>Recommendations</h3>
+              <p id="targetExerciseMessage">Choose a target muscle group to receive exercise recommendations.</p>
+              <div class="recommendation-list" id="recommendationList"></div>
+            </section>
+          </div>
+
+          <p class="target-exercise-note">
+            <strong>DB</strong> = Dumbbell &nbsp; | &nbsp;
+            <strong>BB</strong> = Barbell &nbsp; | &nbsp;
+            <strong>BW</strong> = Bodyweight
+          </p>
+        </section>
+
+        <section class="screen biometric-trends-screen" id="biometricTrends">
+          <div class="workout-header">
+            <h1>Fit<br />Track</h1>
+            <div class="rule"></div>
+            <h2>Biometric Trends</h2>
+          </div>
+
+          <div class="biometric-trends-dashboard">
+            <div class="biometric-tabbar" role="tablist" aria-label="Biometric trend chart types">
+              <button class="active" type="button" role="tab" aria-selected="true" data-trend-panel="heartRateTrendPanel">Heart Rate</button>
+              <button type="button" role="tab" aria-selected="false" data-trend-panel="durationTrendPanel">Duration</button>
+              <button type="button" role="tab" aria-selected="false" data-trend-panel="workoutTrendPanel">Workouts</button>
+              <button type="button" role="tab" aria-selected="false" data-trend-panel="cardioTrendPanel">Cardio</button>
+            </div>
+
+            <div class="biometric-date-row">
+              <span>Workout History</span>
+            </div>
+
+            <p id="biometricTrendMessage">Save at least two heart-rate records to generate trend metrics.</p>
+            <div class="trend-hero">
+              <span id="trendHeroLabel">Avg Heart Rate</span>
+              <strong id="trendHeroValue">--</strong>
+              <small id="trendHeroMeta">Save records to generate biometric trends.</small>
+            </div>
+            <div class="trend-metric-grid">
+              <article><span>Workouts</span><strong id="trendWorkoutCount">--</strong></article>
+              <article><span>Avg Duration</span><strong id="trendAvgDuration">--</strong></article>
+              <article><span>Avg HR</span><strong id="trendAvgHeartRate">--</strong></article>
+              <article><span>Max Avg HR</span><strong id="trendMaxHeartRate">--</strong></article>
+            </div>
+
+            <section class="biometric-chart-panel active" id="heartRateTrendPanel">
+              <div class="form-section-title">Average Heart Rate by Workout</div>
+              <div class="chart-frame" id="heartRateTrendFrame">Heart-rate trendline will appear here.</div>
+            </section>
+
+            <section class="biometric-chart-panel" id="durationTrendPanel">
+              <div class="form-section-title">Duration by Workout Type</div>
+              <div class="chart-frame" id="barChartFrame">Bar chart will appear here.</div>
+            </section>
+
+            <section class="biometric-chart-panel" id="workoutTrendPanel">
+              <div class="form-section-title">Workout Type Breakdown</div>
+              <p id="trainingBreakdownMessage">Workout category percentages will appear after analysis.</p>
+              <div class="breakdown-list" id="trainingBreakdownList"></div>
+              <div class="chart-frame" id="pieChartFrame">Pie chart will appear here.</div>
+            </section>
+
+            <section class="biometric-chart-panel" id="cardioTrendPanel">
+              <div class="form-section-title">Recent Cardio Workout</div>
+              <div class="trend-metric-grid cardio-metric-grid">
+                <article><span>Calories Burned</span><strong id="cardioCalories">--</strong></article>
+                <article><span>Distance</span><strong id="cardioDistance">--</strong></article>
+                <article><span>Pace</span><strong id="cardioPace">--</strong></article>
+                <article><span>Duration</span><strong id="cardioDuration">--</strong></article>
+              </div>
+              <div class="chart-frame" id="cardioTrendFrame">Steps trendline will appear here.</div>
+            </section>
+          </div>
+
+          <p class="status" id="biometricTrendStatus"></p>
+          <button class="primary dark trends-button" id="analyzeBiometricTrends" type="button">Analyze Trends</button>
+        </section>
+
         <section class="screen log-screen" id="workout">
           <div class="workout-header">
             <h1>Fit<br />Track</h1>
@@ -249,7 +386,8 @@
               <div class="exercise-table">
                 <div class="exercise-topline">
                   <select id="targetMuscle">
-                    <option>Quads & Hamstring</option>
+                    <option>Quads</option>
+                    <option>Hamstrings</option>
                     <option>Chest</option>
                     <option>Back</option>
                     <option>Shoulders</option>
@@ -272,6 +410,24 @@
                   <button type="button" id="addExercise">+ Add Exercise</button>
                   <button type="button" id="deleteExercise">⌫ Delete Exercise</button>
                 </div>
+              </div>
+            </div>
+
+            <div class="cardio-block">
+              <span class="block-label">Cardio <small>Optional</small></span>
+              <div class="cardio-fields">
+                <label>
+                  <span>Steps</span>
+                  <input name="cardio_steps" type="number" min="0" step="1" placeholder="e.g. 8500" />
+                </label>
+                <label>
+                  <span>Distance (miles)</span>
+                  <input name="cardio_distance_miles" type="number" min="0" step="0.01" placeholder="e.g. 3.2" />
+                </label>
+                <label>
+                  <span>Pace (mph)</span>
+                  <input name="cardio_pace_mph" type="number" min="0" step="0.1" placeholder="e.g. 4.5" />
+                </label>
               </div>
             </div>
 
@@ -303,42 +459,42 @@
               <button class="primary light" data-view="home">Return Home</button>
               <button class="primary light" data-view="workout">Log New Workout</button>
             </div>
+            <div class="icon-actions confirmation-actions">
+              <button id="editWorkout" aria-label="Edit workout">
+                <span class="action-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" role="img">
+                    <path d="M13 47v8h8l29-29-8-8z" />
+                    <path d="M38 22l8 8" />
+                    <path d="M12 55h38" />
+                  </svg>
+                </span>
+                <span class="action-label">Edit Workout</span>
+              </button>
+              <button id="deleteWorkout" aria-label="Delete workout">
+                <span class="action-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" role="img">
+                    <path d="M18 20h28" />
+                    <path d="M25 20v-6h14v6" />
+                    <path d="M23 26l2 28h14l2-28" />
+                    <path d="M29 31v17M35 31v17" />
+                  </svg>
+                </span>
+                <span class="action-label">Delete Workout</span>
+              </button>
+              <button id="downloadWorkout" aria-label="Download workout">
+                <span class="action-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" role="img">
+                    <path d="M32 10v31" />
+                    <path d="M20 30l12 12 12-12" />
+                    <path d="M18 54h28" />
+                  </svg>
+                </span>
+                <span class="action-label">Download Workout</span>
+              </button>
+            </div>
             <p class="status" id="confirmStatus"></p>
           </div>
           <div class="photo-panel" aria-hidden="true"></div>
-          <div class="icon-actions confirmation-actions">
-            <button id="editWorkout" aria-label="Edit workout">
-              <span class="action-icon" aria-hidden="true">
-                <svg viewBox="0 0 64 64" role="img">
-                  <path d="M13 47v8h8l29-29-8-8z" />
-                  <path d="M38 22l8 8" />
-                  <path d="M12 55h38" />
-                </svg>
-              </span>
-              <span class="action-label">Edit Workout</span>
-            </button>
-            <button id="deleteWorkout" aria-label="Delete workout">
-              <span class="action-icon" aria-hidden="true">
-                <svg viewBox="0 0 64 64" role="img">
-                  <path d="M18 20h28" />
-                  <path d="M25 20v-6h14v6" />
-                  <path d="M23 26l2 28h14l2-28" />
-                  <path d="M29 31v17M35 31v17" />
-                </svg>
-              </span>
-              <span class="action-label">Delete Workout</span>
-            </button>
-            <button id="downloadWorkout" aria-label="Download workout">
-              <span class="action-icon" aria-hidden="true">
-                <svg viewBox="0 0 64 64" role="img">
-                  <path d="M32 10v31" />
-                  <path d="M20 30l12 12 12-12" />
-                  <path d="M18 54h28" />
-                </svg>
-              </span>
-              <span class="action-label">Download Workout</span>
-            </button>
-          </div>
         </section>
       </main>
     </div>
@@ -352,6 +508,6 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=heart-rate-save-20260528" type="module"></script>
+    <script src="/app.js?v=cardio-trends-20260602e" type="module"></script>
   </body>
 </html>

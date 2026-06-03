@@ -17,10 +17,45 @@ const HOST = process.env.HOST || "127.0.0.1";
 const workouts = new Map();
 const heartRateRecords = new Map();
 
+function normalizeOptionalNumber(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : NaN;
+}
+
+function normalizeCardio(cardio) {
+  if (!cardio || typeof cardio !== "object") return null;
+
+  const normalized = {
+    steps: normalizeOptionalNumber(cardio.steps),
+    distance_miles: normalizeOptionalNumber(cardio.distance_miles),
+    pace_mph: normalizeOptionalNumber(cardio.pace_mph)
+  };
+
+  const hasCardioData = Object.values(normalized).some((value) => value !== null);
+  return hasCardioData ? normalized : null;
+}
+
+function validateCardio(cardio) {
+  if (cardio === null) return "";
+  if (cardio.steps !== null && (!Number.isInteger(cardio.steps) || cardio.steps < 0)) {
+    return "Cardio steps must be a whole number of 0 or greater.";
+  }
+  if (cardio.distance_miles !== null && (!Number.isFinite(cardio.distance_miles) || cardio.distance_miles < 0)) {
+    return "Cardio distance must be 0 miles or greater.";
+  }
+  if (cardio.pace_mph !== null && (!Number.isFinite(cardio.pace_mph) || cardio.pace_mph < 0)) {
+    return "Cardio pace must be 0 mph or greater.";
+  }
+  return "";
+}
+
 function validateWorkout(workout) {
   if (!workout.type?.trim()) return "Exercise type is required.";
   if (!workout.duration?.trim()) return "Duration is required.";
   if (!workout.intensity?.trim()) return "Intensity is required.";
+  const cardioError = validateCardio(normalizeCardio(workout.cardio));
+  if (cardioError) return cardioError;
   return "";
 }
 
@@ -47,6 +82,7 @@ const server = createServer(async (req, res) => {
         duration: payload.duration.trim(),
         intensity: payload.intensity,
         exercises: Array.isArray(payload.exercises) ? payload.exercises : [],
+        cardio: normalizeCardio(payload.cardio),
         savedAt: new Date().toISOString()
       };
       workouts.set(workout.id, workout);
@@ -61,6 +97,8 @@ const server = createServer(async (req, res) => {
 
       const record = {
         id: randomUUID(),
+        date: payload.date || new Date().toISOString().slice(0, 10),
+        duration_mins: Number.isFinite(payload.duration_mins) ? payload.duration_mins : null,
         average_heart_rate: payload.average_heart_rate,
         workout_type: payload.workout_type || "Workout",
         zone: payload.zone || "",
@@ -82,7 +120,16 @@ const server = createServer(async (req, res) => {
       const payload = await readJson(req);
       const error = validateWorkout(payload);
       if (error) return sendJson(res, 400, { error });
-      const workout = { ...payload, id, savedAt: workouts.get(id).savedAt, updatedAt: new Date().toISOString() };
+      const workout = {
+        id,
+        type: payload.type.trim(),
+        duration: payload.duration.trim(),
+        intensity: payload.intensity,
+        exercises: Array.isArray(payload.exercises) ? payload.exercises : [],
+        cardio: normalizeCardio(payload.cardio),
+        savedAt: workouts.get(id).savedAt,
+        updatedAt: new Date().toISOString()
+      };
       workouts.set(id, workout);
       return sendJson(res, 200, { workout, message: "Workout updated." });
     }

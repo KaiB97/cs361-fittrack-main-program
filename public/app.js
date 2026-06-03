@@ -6,27 +6,33 @@ const createStatus = document.querySelector("#createStatus");
 const signinStatus = document.querySelector("#signinStatus");
 const workoutStatus = document.querySelector("#workoutStatus");
 const heartRateStatus = document.querySelector("#heartRateStatus");
+const targetExerciseStatus = document.querySelector("#targetExerciseStatus");
+const biometricTrendStatus = document.querySelector("#biometricTrendStatus");
 const confirmStatus = document.querySelector("#confirmStatus");
 const deleteDialog = document.querySelector("#deleteDialog");
 const homeUserName = document.querySelector("#homeUserName");
-const privateViews = new Set(["home", "workout", "heartRate", "confirm"]);
+const privateViews = new Set(["home", "workout", "heartRate", "targetMuscleExercises", "biometricTrends", "confirm"]);
 
 let currentUser = null;
 let sessionToken = "";
 let lastWorkout = null;
 let lastHeartRateRecordDraft = null;
+let lastTargetExerciseResult = null;
+let lastBiometricTrendSummary = null;
+let lastCardioTrendSummary = null;
 let editingWorkout = false;
 let signinErrorTimer = null;
 
 const starterExercises = [
-  ["Leg extension", "Quads & Hamstring", "3 x 10", "40lbs"],
-  ["Deadlifts", "Quads & Hamstring", "4 x 15", "95lbs"],
-  ["Squats", "Quads & Hamstring", "4 x 15", "115lbs"],
-  ["Hamstring curl", "Quads & Hamstring", "4 x 10", "40lbs"]
+  ["Leg extension", "Quads", "3 x 10", "40lbs"],
+  ["Deadlifts", "Hamstrings", "4 x 15", "95lbs"],
+  ["Squats", "Quads", "4 x 15", "115lbs"],
+  ["Hamstring curl", "Hamstrings", "4 x 10", "40lbs"]
 ];
 
 const muscleColors = {
-  "Quads & Hamstring": "#9a5278",
+  Quads: "#f8d3df",
+  Hamstrings: "#9a5278",
   Chest: "#b82bb8",
   Back: "#3f7758",
   Shoulders: "#7462b6",
@@ -37,17 +43,51 @@ const muscleColors = {
   "Biceps & Triceps": "#3d6f9f"
 };
 
+const muscleTextColors = {
+  Quads: "#151515"
+};
+
+const muscleColorAliases = {
+  quads: "Quads",
+  quadriceps: "Quads",
+  hamstring: "Hamstrings",
+  hamstrings: "Hamstrings",
+  glutes: "Glutes",
+  chest: "Chest",
+  back: "Back",
+  shoulders: "Shoulders",
+  core: "Core",
+  biceps: "Biceps & Triceps",
+  triceps: "Biceps & Triceps",
+  calves: "Calves"
+};
+
 function muscleColor(value) {
-  return muscleColors[value] || "#9a5278";
+  const normalized = String(value || "").trim().toLowerCase();
+  const colorKey = muscleColorAliases[normalized] || value;
+  return muscleColors[colorKey] || "#9a5278";
+}
+
+function muscleTextColor(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  const colorKey = muscleColorAliases[normalized] || value;
+  return muscleTextColors[colorKey] || "#fff";
 }
 
 function applyMuscleColor(element, value) {
   element.style.setProperty("--muscle-color", muscleColor(value));
+  element.style.setProperty("--muscle-text-color", muscleTextColor(value));
 }
 
 function updateTargetMuscleColor() {
   const targetMuscle = document.querySelector("#targetMuscle");
   applyMuscleColor(targetMuscle, targetMuscle.value);
+}
+
+function updateTargetExerciseMuscleColor() {
+  const targetMuscle = document.querySelector("#targetExerciseMuscle");
+  targetMuscle.style.setProperty("--target-muscle-color", targetMuscle.value ? muscleColor(targetMuscle.value) : "var(--form-bg)");
+  targetMuscle.style.setProperty("--target-muscle-text-color", targetMuscle.value ? muscleTextColor(targetMuscle.value) : "#fff");
 }
 
 function updateHomeGreeting() {
@@ -61,6 +101,7 @@ function setView(view) {
   }
 
   if (view === "home") updateHomeGreeting();
+  if (view === "biometricTrends") loadBiometricTrends();
   screens.forEach((screen) => screen.classList.toggle("active", screen.id === view));
   navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   document.querySelectorAll(".private-nav").forEach((item) => {
@@ -124,7 +165,13 @@ function toOptionalNumber(value) {
   return value === "" || value === null ? null : Number(value);
 }
 
-function updateHeartRateResults(zoneResult, targetResult = null) {
+function formatNumber(value, digits = 1) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "--";
+  return Number.isInteger(number) ? String(number) : number.toFixed(digits);
+}
+
+function updateHeartRateResults(zoneResult, targetResult = null, recordDetails = {}) {
   const zoneData = zoneResult.data;
   const reservePercent = zoneData.percent_of_heart_rate_reserve;
   const displayPercent = reservePercent ?? zoneData.percent_of_max;
@@ -147,6 +194,8 @@ function updateHeartRateResults(zoneResult, targetResult = null) {
 
   lastHeartRateRecordDraft = {
     average_heart_rate: zoneData.average_heart_rate,
+    date: new Date().toISOString().slice(0, 10),
+    duration_mins: recordDetails.duration_mins,
     workout_type: zoneData.workout_type || "Workout",
     zone: zoneData.zone,
     intensity: zoneData.intensity,
@@ -157,6 +206,48 @@ function updateHeartRateResults(zoneResult, targetResult = null) {
   };
   saveButton.disabled = false;
   saveButton.textContent = "Save Average HR";
+}
+
+function renderExerciseRecommendations(payload) {
+  const message = document.querySelector("#targetExerciseMessage");
+  const list = document.querySelector("#recommendationList");
+  const recommendations = payload.data?.recommendations || [];
+
+  message.textContent = payload.message;
+  list.replaceChildren();
+
+  if (recommendations.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-recommendations";
+    empty.textContent = "Try removing one filter or choosing a different equipment category.";
+    list.append(empty);
+    return;
+  }
+
+  recommendations.forEach((exercise) => {
+    const card = document.createElement("article");
+    card.className = "recommendation-card";
+    card.style.setProperty("--recommendation-muscle-color", muscleColor(exercise.primary_muscle));
+    card.style.setProperty("--recommendation-muscle-text-color", muscleTextColor(exercise.primary_muscle));
+    card.innerHTML = `
+      <div>
+        <h4>${escapeHtml(exercise.exercise_name)}</h4>
+        <span>${escapeHtml(exercise.primary_muscle)}</span>
+      </div>
+      <dl>
+        <div><dt>Equipment</dt><dd>${escapeHtml(formatExerciseValue(exercise.equipment))}</dd></div>
+        <div><dt>Difficulty</dt><dd>${escapeHtml(formatExerciseValue(exercise.difficulty))}</dd></div>
+      </dl>
+      <p>${escapeHtml(exercise.reason)}</p>
+    `;
+    list.append(card);
+  });
+}
+
+function formatExerciseValue(value = "") {
+  return String(value)
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function escapeHtml(value = "") {
@@ -199,6 +290,31 @@ function truncateText(value, limit = 24) {
   return text.length > limit ? `${text.slice(0, limit - 3)}...` : text;
 }
 
+function wrapText(value, limit = 70, maxLines = 2) {
+  const words = String(value || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+
+  for (const word of words) {
+    const nextLine = line ? `${line} ${word}` : word;
+    if (nextLine.length > limit) {
+      if (line) lines.push(line);
+      line = word;
+    } else {
+      line = nextLine;
+    }
+
+    if (lines.length === maxLines) break;
+  }
+
+  if (line && lines.length < maxLines) lines.push(line);
+  if (words.join(" ").length > lines.join(" ").length && lines.length) {
+    lines[lines.length - 1] = truncateText(lines[lines.length - 1], Math.max(8, limit - 3));
+  }
+
+  return lines;
+}
+
 function pdfText(text, x, y, size = 16, color = "1 1 1", font = "F1") {
   return `${color} rg BT /${font} ${size} Tf ${x} ${y} Td (${escapePdfText(text)}) Tj ET\n`;
 }
@@ -207,15 +323,39 @@ function pdfRect(x, y, width, height, color, stroke = false) {
   return `${color} ${stroke ? "RG" : "rg"} ${x} ${y} ${width} ${height} re ${stroke ? "S" : "f"}\n`;
 }
 
+function hexToPdfRgb(hex) {
+  const clean = String(hex || "#9a5278").replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  return `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)}`;
+}
+
 function buildPdfDocument(content) {
+  return buildPdfDocumentPages([content]);
+}
+
+function buildPdfDocumentPages(contents) {
+  const pageCount = contents.length;
+  const pageObjectNumbers = Array.from({ length: pageCount }, (_, index) => 3 + index);
+  const contentObjectNumbers = Array.from({ length: pageCount }, (_, index) => 3 + pageCount + index);
+  const fontRegularObject = 3 + pageCount * 2;
+  const fontBoldObject = fontRegularObject + 1;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
-    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
+    `<< /Type /Pages /Kids [${pageObjectNumbers.map((number) => `${number} 0 R`).join(" ")}] /Count ${pageCount} >>`
   ];
+
+  contents.forEach((_, index) => {
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 ${fontRegularObject} 0 R /F2 ${fontBoldObject} 0 R >> >> /Contents ${contentObjectNumbers[index]} 0 R >>`);
+  });
+
+  contents.forEach((content) => {
+    objects.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`);
+  });
+
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
 
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
@@ -274,6 +414,61 @@ function buildWorkoutSummaryPdf(workout) {
   return buildPdfDocument(content);
 }
 
+function targetExerciseFilename(result) {
+  const target = result.data?.target_muscle || "target-muscle";
+  const datePart = new Date().toISOString().slice(0, 10);
+  return `fittrack-${target}-exercise-recommendations-${datePart}.pdf`;
+}
+
+function buildTargetExercisePdf(result) {
+  const target = result.data?.target_muscle || "Target Muscle";
+  const filters = result.data?.filters || {};
+  const recommendations = result.data?.recommendations || [];
+  const accent = hexToPdfRgb(muscleColor(target));
+  const pages = [];
+  const perPage = 3;
+
+  for (let pageIndex = 0; pageIndex < Math.max(1, Math.ceil(recommendations.length / perPage)); pageIndex += 1) {
+    const pageRecommendations = recommendations.slice(pageIndex * perPage, pageIndex * perPage + perPage);
+    let content = "";
+
+    content += pdfRect(0, 0, 842, 595, "0.02 0.02 0.02");
+    content += pdfRect(35, 50, 772, 495, "0.09 0.09 0.09");
+    content += pdfRect(35, 50, 772, 495, "0.94 0.94 0.94", true);
+    content += pdfRect(70, 505, 235, 24, accent);
+    content += pdfText(`${formatExerciseValue(target)} Recommendations`, 80, 512, 15, "1 1 1", "F2");
+    content += pdfText(`Count: ${recommendations.length}`, 335, 512, 15, "0.72 0.72 0.72", "F2");
+    content += pdfText(`Equipment: ${filters.equipment ? formatExerciseValue(filters.equipment) : "Any"}`, 455, 512, 15, "0.72 0.72 0.72", "F2");
+    content += pdfText(`Difficulty: ${filters.difficulty ? formatExerciseValue(filters.difficulty) : "Any"}`, 635, 512, 15, "0.72 0.72 0.72", "F2");
+
+    content += pdfText("Exercise", 70, 465, 15, "0.74 0.74 0.74", "F2");
+    content += pdfText("Muscle", 300, 465, 15, "0.74 0.74 0.74", "F2");
+    content += pdfText("Equipment", 430, 465, 15, "0.74 0.74 0.74", "F2");
+    content += pdfText("Difficulty", 575, 465, 15, "0.74 0.74 0.74", "F2");
+    let y = 388;
+    pageRecommendations.forEach((exercise) => {
+      content += pdfRect(55, y + 54, 730, 1, "0.18 0.18 0.18");
+      content += pdfText(truncateText(exercise.exercise_name, 30), 70, y + 32, 14, "0.95 0.95 0.95", "F2");
+      content += pdfRect(300, y + 23, 110, 20, accent);
+      content += pdfText(truncateText(formatExerciseValue(exercise.primary_muscle), 13), 307, y + 29, 12, "1 1 1", "F2");
+      content += pdfText(truncateText(formatExerciseValue(exercise.equipment), 17), 430, y + 32, 13, "0.95 0.95 0.95", "F2");
+      content += pdfText(truncateText(formatExerciseValue(exercise.difficulty), 16), 575, y + 32, 13, "0.95 0.95 0.95", "F2");
+      content += pdfText("Reason", 70, y + 8, 12, "0.74 0.74 0.74", "F2");
+
+      wrapText(exercise.reason, 112, 2).forEach((line, index) => {
+        content += pdfText(line, 70, y - 9 - index * 15, 11, "0.9 0.9 0.9");
+      });
+      content += pdfRect(55, y - 34, 730, 1, "0.18 0.18 0.18");
+      y -= 106;
+    });
+    content += pdfText(formatWorkoutDate(new Date().toISOString()), 70, 72, 14, "0.72 0.72 0.72", "F2");
+    content += pdfText(`Page ${pageIndex + 1} of ${Math.max(1, Math.ceil(recommendations.length / perPage))}`, 680, 72, 14, "0.72 0.72 0.72", "F2");
+    pages.push(content);
+  }
+
+  return buildPdfDocumentPages(pages);
+}
+
 async function downloadWorkoutSummary() {
   if (!lastWorkout) return;
 
@@ -312,6 +507,48 @@ async function downloadWorkoutSummary() {
   setStatus(confirmStatus, "Workout summary downloaded from File Store.");
 }
 
+async function downloadTargetExerciseRecommendations() {
+  const recommendations = lastTargetExerciseResult?.data?.recommendations || [];
+  if (!recommendations.length) {
+    setStatus(targetExerciseStatus, "Find exercises before downloading a PDF.", true);
+    return;
+  }
+
+  setStatus(targetExerciseStatus, "Creating exercise recommendation PDF...");
+  const filename = targetExerciseFilename(lastTargetExerciseResult);
+  const exerciseFile = new File([buildTargetExercisePdf(lastTargetExerciseResult)], filename, { type: "application/pdf" });
+  const formData = new FormData();
+  formData.append("file", exerciseFile);
+  formData.append("owner_id", currentUser?.id || "FitTrackUser");
+  formData.append("source_app", "FitTrack");
+  formData.append("category", "exercise_recommendations");
+  formData.append("description", "FitTrack target muscle exercise recommendations");
+  formData.append("related_entity_type", "target_muscle");
+  formData.append("related_entity_id", lastTargetExerciseResult.data.target_muscle);
+
+  const uploadResponse = await fetch("/api/file-store/files", {
+    method: "POST",
+    headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+    body: formData
+  });
+  const uploadPayload = await uploadResponse.json();
+  if (!uploadResponse.ok) throw new Error(uploadPayload.message || uploadPayload.error || "File Store upload failed.");
+
+  const file = uploadPayload.data.file || uploadPayload.data.existing_file;
+  const downloadResponse = await fetch(`/api/file-store/files/${file.file_id}?disposition=attachment`, {
+    headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}
+  });
+  if (!downloadResponse.ok) throw new Error("File Store download failed.");
+
+  const blob = await downloadResponse.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = file.filename || filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  setStatus(targetExerciseStatus, "Exercise recommendations downloaded from File Store.");
+}
+
 async function saveHeartRateRecord() {
   if (!lastHeartRateRecordDraft) return;
 
@@ -331,6 +568,237 @@ async function saveHeartRateRecord() {
   }
 }
 
+function biometricRecordsFromSaved(records = []) {
+  return records
+    .map((record) => ({
+      date: record.date || String(record.savedAt || "").slice(0, 10),
+      duration_mins: Number(record.duration_mins),
+      average_heart_rate: Number(record.average_heart_rate),
+      workout_type: record.workout_type || "Workout"
+    }))
+    .filter((record) => record.date && record.duration_mins > 0 && record.average_heart_rate > 0);
+}
+
+function parseDurationMinutes(value) {
+  const match = String(value || "").match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : null;
+}
+
+function collectCardioData(formData) {
+  const cardio = {
+    steps: toOptionalNumber(formData.cardio_steps),
+    distance_miles: toOptionalNumber(formData.cardio_distance_miles),
+    pace_mph: toOptionalNumber(formData.cardio_pace_mph)
+  };
+
+  const hasCardioData = Object.values(cardio).some((value) => value !== null);
+  if (!hasCardioData) return null;
+
+  if (cardio.steps !== null && (!Number.isInteger(cardio.steps) || cardio.steps < 0)) {
+    throw new Error("Cardio steps must be a whole number of 0 or greater.");
+  }
+  if (cardio.distance_miles !== null && (!Number.isFinite(cardio.distance_miles) || cardio.distance_miles < 0)) {
+    throw new Error("Cardio distance must be 0 miles or greater.");
+  }
+  if (cardio.pace_mph !== null && (!Number.isFinite(cardio.pace_mph) || cardio.pace_mph < 0)) {
+    throw new Error("Cardio pace must be 0 mph or greater.");
+  }
+
+  return cardio;
+}
+
+function cardioRecordsFromSavedWorkouts(workouts = []) {
+  return workouts
+    .map((workout) => {
+      const cardio = workout.cardio || {};
+      const steps = cardio.steps === null || cardio.steps === undefined ? null : Number(cardio.steps);
+      return {
+        date: String(workout.savedAt || workout.updatedAt || new Date().toISOString()).slice(0, 10),
+        duration_mins: parseDurationMinutes(workout.duration),
+        workout_type: workout.type || "Workout",
+        steps,
+        distance_miles: cardio.distance_miles === null || cardio.distance_miles === undefined ? null : Number(cardio.distance_miles),
+        pace_mph: cardio.pace_mph === null || cardio.pace_mph === undefined ? null : Number(cardio.pace_mph)
+      };
+    })
+    .filter((record) => record.date && record.duration_mins > 0 && Number.isFinite(record.steps) && record.steps >= 0);
+}
+
+function renderChart(frame, svg) {
+  frame.replaceChildren();
+  if (!svg) {
+    frame.textContent = "Chart was not generated.";
+    return;
+  }
+  const wrapper = document.createElement("div");
+  wrapper.className = "chart-svg-wrapper";
+  wrapper.innerHTML = svg;
+  frame.append(wrapper);
+}
+
+function setActiveBiometricPanel(panelId) {
+  document.querySelectorAll(".biometric-chart-panel").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === panelId);
+  });
+
+  document.querySelectorAll(".biometric-tabbar button").forEach((button) => {
+    const isActive = button.dataset.trendPanel === panelId;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-selected", String(isActive));
+  });
+
+  updateBiometricHero(panelId);
+}
+
+function updateBiometricHero(panelId = "heartRateTrendPanel") {
+  const label = document.querySelector("#trendHeroLabel");
+  const value = document.querySelector("#trendHeroValue");
+  const meta = document.querySelector("#trendHeroMeta");
+  const data = lastBiometricTrendSummary;
+
+  if (panelId === "cardioTrendPanel") {
+    const cardio = lastCardioTrendSummary;
+    label.textContent = "Steps";
+    value.textContent = cardio?.latest_cardio ? formatNumber(cardio.latest_cardio.steps, 0) : "--";
+    meta.textContent = cardio
+      ? "recent cardio workout"
+      : "Save cardio details in the workout logger.";
+    return;
+  }
+
+  if (!data) {
+    label.textContent = "Avg Heart Rate";
+    value.textContent = "--";
+    meta.textContent = "Save records to generate biometric trends.";
+    return;
+  }
+
+  if (panelId === "durationTrendPanel") {
+    label.textContent = "Avg Duration";
+    value.textContent = `${data.average_duration_mins}`;
+    meta.textContent = `minutes across ${data.workout_count} saved workouts`;
+    return;
+  }
+
+  if (panelId === "workoutTrendPanel") {
+    label.textContent = "Workouts";
+    value.textContent = data.workout_count;
+    meta.textContent = "total saved workouts used in the breakdown";
+    return;
+  }
+
+  label.textContent = "Avg Heart Rate";
+  value.textContent = `${data.average_heart_rate}`;
+  meta.textContent = `bpm average, max saved average ${data.max_average_heart_rate} bpm`;
+}
+
+function renderTrendSummary(payload) {
+  const data = payload.data;
+  lastBiometricTrendSummary = data;
+  document.querySelector("#biometricTrendMessage").textContent = payload.message;
+  document.querySelector("#trendWorkoutCount").textContent = data.workout_count;
+  document.querySelector("#trendAvgDuration").textContent = `${data.average_duration_mins} mins`;
+  document.querySelector("#trendAvgHeartRate").textContent = `${data.average_heart_rate} bpm`;
+  document.querySelector("#trendMaxHeartRate").textContent = `${data.max_average_heart_rate} bpm`;
+  const activeButton = document.querySelector(".biometric-tabbar button.active");
+  updateBiometricHero(activeButton?.dataset.trendPanel || "heartRateTrendPanel");
+  renderChart(document.querySelector("#barChartFrame"), data.chart_svg);
+}
+
+function renderHeartRateTrend(payload) {
+  renderChart(document.querySelector("#heartRateTrendFrame"), payload.data?.chart_svg);
+}
+
+function renderTrainingBreakdown(payload) {
+  const data = payload.data;
+  const list = document.querySelector("#trainingBreakdownList");
+  document.querySelector("#trainingBreakdownMessage").textContent = payload.message;
+  list.replaceChildren();
+
+  Object.entries(data.training_type_breakdown).forEach(([workoutType, percentage]) => {
+    const row = document.createElement("div");
+    row.className = "breakdown-row";
+    row.innerHTML = `<span>${escapeHtml(workoutType)}</span><strong>${percentage}%</strong>`;
+    list.append(row);
+  });
+
+  renderChart(document.querySelector("#pieChartFrame"), data.chart_svg);
+}
+
+function renderCardioSummary(payload) {
+  const data = payload.data;
+  const latest = data.latest_cardio;
+  lastCardioTrendSummary = data;
+
+  document.querySelector("#cardioCalories").textContent = `${formatNumber(latest.calories_burned)} cal`;
+  document.querySelector("#cardioDistance").textContent = latest.distance_miles === null ? "--" : `${formatNumber(latest.distance_miles, 2)} mi`;
+  document.querySelector("#cardioPace").textContent = latest.pace_mph === null ? "--" : `${formatNumber(latest.pace_mph)} mph`;
+  document.querySelector("#cardioDuration").textContent = `${formatNumber(latest.duration_mins)} mins`;
+  renderChart(document.querySelector("#cardioTrendFrame"), data.chart_svg);
+
+  const activeButton = document.querySelector(".biometric-tabbar button.active");
+  updateBiometricHero(activeButton?.dataset.trendPanel || "heartRateTrendPanel");
+}
+
+async function loadBiometricTrends() {
+  if (!sessionToken) return;
+
+  setStatus(biometricTrendStatus, "Loading saved workout and biometric records...");
+  try {
+    const [saved, workoutStore] = await Promise.all([
+      request("/api/workouts/heart-rate-records"),
+      request("/api/workouts")
+    ]);
+    const records = biometricRecordsFromSaved(saved.heart_rate_records || []);
+    const cardioRecords = cardioRecordsFromSavedWorkouts(workoutStore.workouts || []);
+    let generated = false;
+
+    if (records.length >= 2) {
+      const summary = await request("/api/biometric-trends/summary", {
+        method: "POST",
+        body: JSON.stringify({ records, chart_type: "duration_by_workout_type" })
+      });
+      const heartRateTrend = await request("/api/biometric-trends/summary", {
+        method: "POST",
+        body: JSON.stringify({ records, chart_type: "heart_rate_trend" })
+      });
+      const breakdown = await request("/api/biometric-trends/training-breakdown", {
+        method: "POST",
+        body: JSON.stringify({ records, chart_type: "pie" })
+      });
+
+      renderTrendSummary(summary);
+      renderHeartRateTrend(heartRateTrend);
+      renderTrainingBreakdown(breakdown);
+      generated = true;
+    }
+
+    if (cardioRecords.length > 0) {
+      const cardioSummary = await request("/api/biometric-trends/cardio", {
+        method: "POST",
+        body: JSON.stringify({ records: cardioRecords, chart_type: "steps_trend" })
+      });
+      renderCardioSummary(cardioSummary);
+      generated = true;
+    } else {
+      lastCardioTrendSummary = null;
+      document.querySelector("#cardioCalories").textContent = "--";
+      document.querySelector("#cardioDistance").textContent = "--";
+      document.querySelector("#cardioPace").textContent = "--";
+      document.querySelector("#cardioDuration").textContent = "--";
+      document.querySelector("#cardioTrendFrame").textContent = "Save cardio details in the workout logger to generate a steps trendline.";
+    }
+
+    setStatus(
+      biometricTrendStatus,
+      generated ? "Biometric trends generated." : "Save cardio details or at least two heart-rate records before analyzing biometric trends.",
+      !generated
+    );
+  } catch (error) {
+    setStatus(biometricTrendStatus, error.message, true);
+  }
+}
+
 function rowTemplate(values = ["", document.querySelector("#targetMuscle").value, "", ""]) {
   const row = document.createElement("div");
   row.className = "exercise-row";
@@ -345,6 +813,12 @@ function rowTemplate(values = ["", document.querySelector("#targetMuscle").value
     }
     row.append(input);
   });
+  const removeButton = document.createElement("button");
+  removeButton.className = "exercise-row-remove";
+  removeButton.type = "button";
+  removeButton.setAttribute("aria-label", "Remove exercise");
+  removeButton.title = "Remove exercise";
+  row.append(removeButton);
   return row;
 }
 
@@ -366,11 +840,23 @@ function collectExercises() {
     .filter((exercise) => Object.values(exercise).some(Boolean));
 }
 
+function removeExerciseRow(row) {
+  if (exerciseRows.children.length <= 1) {
+    row.replaceWith(rowTemplate());
+  } else {
+    row.remove();
+  }
+  updateExerciseCount();
+}
+
 function fillWorkoutForm(workout) {
   const form = document.querySelector("#workoutForm");
   form.elements.type.value = workout.type;
   form.elements.duration.value = workout.duration;
   form.elements.intensity.value = workout.intensity;
+  form.elements.cardio_steps.value = workout.cardio?.steps ?? "";
+  form.elements.cardio_distance_miles.value = workout.cardio?.distance_miles ?? "";
+  form.elements.cardio_pace_mph.value = workout.cardio?.pace_mph ?? "";
   resetExercises(workout.exercises.map((exercise) => [exercise.name, exercise.muscle, exercise.setsReps, exercise.weight]));
 }
 
@@ -411,9 +897,14 @@ document.querySelector("#workoutForm").addEventListener("submit", async (event) 
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form));
-  data.exercises = collectExercises();
 
   try {
+    data.exercises = collectExercises();
+    data.cardio = collectCardioData(data);
+    delete data.cardio_steps;
+    delete data.cardio_distance_miles;
+    delete data.cardio_pace_mph;
+
     const path = editingWorkout && lastWorkout ? `/api/workouts/${lastWorkout.id}` : "/api/workouts";
     const method = editingWorkout && lastWorkout ? "PUT" : "POST";
     const payload = await request(path, { method, body: JSON.stringify(data) });
@@ -466,7 +957,9 @@ document.querySelector("#heartRateForm").addEventListener("submit", async (event
       });
     }
 
-    updateHeartRateResults(zoneResult, targetResult);
+      updateHeartRateResults(zoneResult, targetResult, {
+        duration_mins: Number(formData.duration_mins)
+      });
     setStatus(heartRateStatus, "Heart-rate analysis complete.");
   } catch (error) {
     setStatus(heartRateStatus, error.message, true);
@@ -474,6 +967,48 @@ document.querySelector("#heartRateForm").addEventListener("submit", async (event
 });
 
 document.querySelector("#saveHeartRateRecord").addEventListener("click", saveHeartRateRecord);
+document.querySelector("#analyzeBiometricTrends").addEventListener("click", loadBiometricTrends);
+document.querySelectorAll(".biometric-tabbar button").forEach((button) => {
+  button.addEventListener("click", () => setActiveBiometricPanel(button.dataset.trendPanel));
+});
+
+document.querySelector("#targetExerciseForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = Object.fromEntries(new FormData(form));
+  const payload = {
+    target_muscle: formData.target_muscle,
+    equipment: formData.equipment || undefined,
+    difficulty: formData.difficulty || undefined
+  };
+
+  try {
+    setStatus(targetExerciseStatus, "Finding matching exercises...");
+    const result = await request("/api/target-muscle/recommendations", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    lastTargetExerciseResult = result;
+    renderExerciseRecommendations(result);
+    setStatus(targetExerciseStatus, `Found ${result.data.count} recommendation${result.data.count === 1 ? "" : "s"}.`);
+    document.querySelector("#downloadExercises").disabled = result.data.count === 0;
+  } catch (error) {
+    lastTargetExerciseResult = null;
+    document.querySelector("#downloadExercises").disabled = true;
+    document.querySelector("#recommendationList").replaceChildren();
+    document.querySelector("#targetExerciseMessage").textContent = error.message;
+    setStatus(targetExerciseStatus, error.message, true);
+  }
+});
+
+document.querySelector("#targetExerciseMuscle").addEventListener("change", updateTargetExerciseMuscleColor);
+document.querySelector("#downloadExercises").addEventListener("click", async () => {
+  try {
+    await downloadTargetExerciseRecommendations();
+  } catch (error) {
+    setStatus(targetExerciseStatus, error.message, true);
+  }
+});
 
 document.querySelector("#addExercise").addEventListener("click", () => {
   exerciseRows.append(rowTemplate());
@@ -482,6 +1017,12 @@ document.querySelector("#addExercise").addEventListener("click", () => {
 
 document.querySelector("#targetMuscle").addEventListener("change", (event) => {
   updateTargetMuscleColor();
+});
+
+exerciseRows.addEventListener("click", (event) => {
+  const removeButton = event.target.closest(".exercise-row-remove");
+  if (!removeButton) return;
+  removeExerciseRow(removeButton.closest(".exercise-row"));
 });
 
 document.querySelector("#instructionToggle").addEventListener("click", (event) => {
@@ -537,6 +1078,8 @@ async function signOut() {
   currentUser = null;
   sessionToken = "";
   lastWorkout = null;
+  lastTargetExerciseResult = null;
+  lastCardioTrendSummary = null;
   editingWorkout = false;
   setStatus(signinStatus, "Signed out. Please sign in to continue.");
   setView("welcome");
@@ -547,4 +1090,5 @@ document.querySelector("#homeSignOut").addEventListener("click", signOut);
 
 resetExercises();
 updateTargetMuscleColor();
+updateTargetExerciseMuscleColor();
 setView("welcome");

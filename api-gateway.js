@@ -13,6 +13,8 @@ const HOST = process.env.HOST || "127.0.0.1";
 const AUTH_URL = process.env.AUTH_URL || "http://127.0.0.1:4101";
 const WORKOUT_URL = process.env.WORKOUT_URL || "http://127.0.0.1:4102";
 const HEART_RATE_URL = process.env.HEART_RATE_URL || "http://127.0.0.1:8010";
+const TARGET_MUSCLE_URL = process.env.TARGET_MUSCLE_URL || "http://127.0.0.1:8020";
+const BIOMETRIC_TRENDS_URL = process.env.BIOMETRIC_TRENDS_URL || "http://127.0.0.1:8030";
 const FILE_STORE_URL = process.env.FILE_STORE_URL || "http://127.0.0.1:8003";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
@@ -39,11 +41,20 @@ async function proxy(req, res, targetBase, prefix) {
   if (req.headers["content-type"]) headers["Content-Type"] = req.headers["content-type"];
   if (req.headers.accept) headers.Accept = req.headers.accept;
 
-  const response = await fetch(target, {
-    method: req.method,
-    headers,
-    body
-  });
+  let response;
+  try {
+    response = await fetch(target, {
+      method: req.method,
+      headers,
+      body
+    });
+  } catch (error) {
+    sendJson(res, 503, {
+      error: "Microservice unavailable.",
+      message: `Could not reach ${targetBase}. Make sure that microservice is running before using this page.`
+    });
+    return;
+  }
 
   const responseHeaders = {
     "Content-Type": response.headers.get("content-type") || "application/octet-stream"
@@ -91,6 +102,16 @@ const server = createServer(async (req, res) => {
       const allowed = await requireSession(req, res);
       if (!allowed) return;
       return proxy(req, res, HEART_RATE_URL, "/api");
+    }
+    if (req.url?.startsWith("/api/target-muscle")) {
+      const allowed = await requireSession(req, res);
+      if (!allowed) return;
+      return proxy(req, res, TARGET_MUSCLE_URL, "/api");
+    }
+    if (req.url?.startsWith("/api/biometric-trends")) {
+      const allowed = await requireSession(req, res);
+      if (!allowed) return;
+      return proxy(req, res, BIOMETRIC_TRENDS_URL, "/api");
     }
     if (req.url?.startsWith("/api/file-store")) {
       const allowed = await requireSession(req, res);

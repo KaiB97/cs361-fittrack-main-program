@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../file-store-microservice"
+		},
+		{
+			"path": "../heart-rate-zone-microservice"
+		},
+		{
+			"path": "../target-muscle-exercise-microservice"
+		},
+		{
+			"path": "../biometric-trends-microservice"
+		}
+	],
+	"settings": {}
+}

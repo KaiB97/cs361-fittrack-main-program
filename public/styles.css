@@ -16,6 +16,10 @@
   --form-bg: #24292e;
   --form-hover: #30363d;
   --button-bg: #1f2427;
+  --trend-bg: #6b7486;
+  --trend-panel: #9aa4bd;
+  --trend-panel-soft: #8792aa;
+  --trend-tab: #465167;
   --line: #eeeeee;
 }
 
@@ -639,6 +643,7 @@ b {
 
 .workout-form label,
 .exercise-block,
+.cardio-block,
 .intensity {
   align-items: start;
   display: grid;
@@ -652,6 +657,15 @@ b {
   font-family: Arial, sans-serif;
   font-weight: 900;
   padding-top: 18px;
+}
+
+.block-label small {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin-top: 4px;
+  text-transform: uppercase;
 }
 
 .workout-form input {
@@ -684,7 +698,7 @@ b {
   background: var(--muscle-color, var(--accent));
   border: 0;
   border-radius: 5px;
-  color: #fff;
+  color: var(--muscle-text-color, #fff);
   font-weight: 700;
   min-height: 28px;
   padding: 2px 8px;
@@ -717,6 +731,10 @@ b {
   transition: background-color 180ms ease;
 }
 
+.exercise-row {
+  position: relative;
+}
+
 .exercise-row input:hover,
 .exercise-row input:focus {
   background: rgba(255, 255, 255, 0.06);
@@ -727,12 +745,46 @@ b {
   background: var(--muscle-color, var(--accent));
   border: 0;
   border-radius: 5px;
-  color: #fff;
+  color: var(--muscle-text-color, #fff);
   font-weight: 700;
   margin: 7px 10px;
   min-height: 30px;
   padding: 4px 12px;
   width: min(220px, calc(100% - 20px));
+}
+
+.exercise-row-remove {
+  background-color: transparent;
+  background-image: url("assets/removeicon.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  border: 0;
+  cursor: pointer;
+  height: 24px;
+  opacity: 0;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: opacity 160ms ease, filter 160ms ease;
+  width: 24px;
+}
+
+.exercise-row:hover .exercise-row-remove,
+.exercise-row:focus-within .exercise-row-remove,
+.exercise-row-remove:hover,
+.exercise-row-remove:focus-visible {
+  opacity: 0.5;
+  pointer-events: auto;
+}
+
+.exercise-row-remove:hover,
+.exercise-row-remove:focus-visible {
+  filter: brightness(1.15);
+  outline: none;
 }
 
 .table-actions {
@@ -746,6 +798,39 @@ b {
   background: transparent;
   border: 0;
   color: var(--muted);
+}
+
+.cardio-fields {
+  background: var(--form-bg);
+  border: 2px solid #eee;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  padding: 20px;
+}
+
+.cardio-fields label {
+  align-items: stretch;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+  min-width: 0;
+}
+
+.cardio-fields label > span {
+  color: var(--muted);
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding-top: 0;
+  text-transform: uppercase;
+}
+
+.cardio-fields input {
+  min-width: 0;
+  width: 100%;
 }
 
 .intensity {
@@ -808,7 +893,8 @@ b {
   min-width: 350px;
 }
 
-.heart-rate-form .save-button {
+.heart-rate-form .save-button,
+.target-muscle-form .save-button {
   background: var(--button-bg);
   border: 2px solid #fff;
   color: #fff;
@@ -816,10 +902,19 @@ b {
 }
 
 .heart-rate-form .save-button:hover,
-.heart-rate-form .save-button:focus-visible {
+.heart-rate-form .save-button:focus-visible,
+.target-muscle-form .save-button:hover,
+.target-muscle-form .save-button:focus-visible {
   background: var(--form-hover);
   outline: none;
   transform: translateY(-1px);
+}
+
+.heart-rate-form .save-button:disabled,
+.target-muscle-form .save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
 }
 
 .save-heart-rate-button {
@@ -857,9 +952,9 @@ b {
 
 #confirm {
   align-items: start;
-  gap: 44px 58px;
-  grid-template-columns: minmax(320px, 390px) minmax(520px, 650px);
-  padding: 112px 70px 28px;
+  gap: 40px 64px;
+  grid-template-columns: minmax(320px, 390px) minmax(560px, 660px);
+  padding: 112px 54px 28px 70px;
 }
 
 #confirm .copy-panel {
@@ -896,9 +991,12 @@ b {
 
 #confirm .photo-panel {
   background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent), url("/assets/confirmation-save.png");
+  aspect-ratio: 870 / 1076;
+  background-color: #030303;
   background-position: center center;
-  background-size: cover;
-  height: clamp(420px, calc(100vh - 340px), 560px);
+  background-repeat: no-repeat;
+  background-size: contain;
+  height: auto;
   min-height: 0;
   width: 100%;
 }
@@ -911,12 +1009,12 @@ b {
 }
 
 .confirmation-actions {
-  grid-column: 1 / -1;
   display: grid;
-  gap: 54px;
-  grid-template-columns: repeat(3, 150px);
+  gap: 18px;
+  grid-template-columns: repeat(3, 86px);
   justify-content: center;
-  margin-top: -56px;
+  margin: 22px auto 0;
+  max-width: 300px;
 }
 
 .confirmation-actions button {
@@ -925,7 +1023,7 @@ b {
   border: 0;
   color: #fff;
   display: grid;
-  gap: 16px;
+  gap: 9px;
   justify-items: center;
   padding: 0;
   transition: transform 180ms ease;
@@ -950,57 +1048,77 @@ b {
 .action-icon {
   background: #050505;
   display: grid;
-  height: 88px;
+  height: 74px;
   place-items: center;
   transition: background-color 180ms ease;
-  width: 88px;
+  width: 74px;
 }
 
 .action-icon svg {
   fill: none;
-  height: 62px;
+  height: 50px;
   stroke: #fff;
   stroke-linecap: square;
   stroke-linejoin: round;
   stroke-width: 4;
-  width: 62px;
+  width: 50px;
 }
 
 .action-label {
   color: #fff;
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.heart-rate-screen {
+.heart-rate-screen,
+.target-muscle-screen,
+.biometric-trends-screen {
   margin: 0 auto;
   max-width: 1120px;
   width: 100%;
 }
 
-.heart-rate-layout {
+.biometric-trends-screen .workout-header h1 {
+  font-family: Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+.heart-rate-layout,
+.target-muscle-layout,
+.biometric-trends-layout {
+  align-items: start;
   display: grid;
   gap: 36px;
   grid-template-columns: minmax(320px, 1fr) minmax(320px, 0.9fr);
   margin-top: 34px;
 }
 
-.heart-rate-form {
+.heart-rate-form,
+.target-muscle-form {
+  align-content: start;
+  align-self: start;
   background: var(--form-bg);
   border: 2px solid #eee;
   display: grid;
   gap: 18px;
+  grid-auto-rows: max-content;
+  height: fit-content;
   padding: 26px;
 }
 
-.heart-rate-form label {
+.heart-rate-form label,
+.target-muscle-form label {
   display: grid;
   gap: 10px;
 }
 
 .heart-rate-form label > span,
+.target-muscle-form label > span,
 .form-section-title,
 .heart-rate-results h3,
+.target-exercise-results h3,
 .target-result > span {
   font-family: Arial, sans-serif;
   font-weight: 900;
@@ -1016,22 +1134,37 @@ b {
 }
 
 .heart-rate-form input,
-.heart-rate-form select {
+.heart-rate-form select,
+.target-muscle-form select {
   background: var(--form-bg);
   border: 2px solid #eee;
   color: #fff;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
 
+.target-muscle-form select[name="target_muscle"] {
+  background: var(--target-muscle-color, var(--form-bg));
+  color: var(--target-muscle-text-color, #fff);
+}
+
 .heart-rate-form input:hover,
 .heart-rate-form input:focus,
 .heart-rate-form select:hover,
-.heart-rate-form select:focus {
+.heart-rate-form select:focus,
+.target-muscle-form select:hover,
+.target-muscle-form select:focus {
   background: var(--form-hover);
   outline: none;
 }
 
-.heart-rate-results {
+.target-muscle-form select[name="target_muscle"]:hover,
+.target-muscle-form select[name="target_muscle"]:focus {
+  background: color-mix(in srgb, var(--target-muscle-color, var(--form-bg)) 82%, white);
+}
+
+.heart-rate-results,
+.target-exercise-results,
+.biometric-panel {
   align-self: start;
   background: var(--form-bg);
   border: 2px solid #eee;
@@ -1040,10 +1173,252 @@ b {
   padding: 28px;
 }
 
-.heart-rate-results h3 {
+.biometric-trends-dashboard {
+  background: var(--trend-bg);
+  border: 2px solid #eee;
+  display: grid;
+  gap: 16px;
+  margin: 34px auto 0;
+  max-width: 920px;
+  padding: 0 34px 34px;
+  width: min(100%, 920px);
+}
+
+.biometric-tabbar {
+  background: var(--trend-tab);
+  border-bottom: 2px solid rgb(255 255 255 / 20%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 -34px;
+  overflow: hidden;
+}
+
+.biometric-tabbar button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  font-size: clamp(13px, 1.15vw, 18px);
+  font-weight: 850;
+  letter-spacing: 2px;
+  line-height: 1.15;
+  min-height: 54px;
+  padding: 8px 10px;
+  position: relative;
+  text-transform: uppercase;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.biometric-tabbar button.active,
+.biometric-tabbar button:hover,
+.biometric-tabbar button:focus-visible {
+  color: #fff;
+  outline: none;
+}
+
+.biometric-tabbar button.active::after {
+  background: #f8d3df;
+  bottom: 0;
+  content: "";
+  height: 6px;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.biometric-date-row {
+  border-bottom: 1px solid rgb(255 255 255 / 22%);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: clamp(20px, 3vw, 32px);
+  font-weight: 500;
+  padding: 8px 0 14px;
+  text-align: center;
+}
+
+.trend-hero {
+  align-items: center;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 4px 0 8px;
+}
+
+.trend-hero span {
+  color: #e6e6e6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.trend-hero strong {
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: clamp(78px, 13vw, 124px);
+  font-weight: 300;
+  line-height: 0.95;
+}
+
+.trend-hero small {
+  color: #e6e6e6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+}
+
+.cardio-hero {
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid #eeeeee;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 18px;
+}
+
+.cardio-hero span {
+  color: #e6e6e6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.cardio-hero strong {
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: clamp(56px, 10vw, 96px);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.biometric-chart-panel {
+  display: none;
+  gap: 18px;
+}
+
+.biometric-chart-panel.active {
+  display: grid;
+}
+
+.biometric-trends-dashboard > p,
+.biometric-chart-panel > p {
+  color: #e7e7e7;
+  font-size: 22px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.heart-rate-results h3,
+.target-exercise-results h3 {
   font-size: 26px;
   letter-spacing: 2px;
   margin: 0;
+}
+
+.biometric-panel p {
+  color: #e7e7e7;
+  font-size: 22px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.trend-metric-grid {
+  display: grid;
+  gap: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.trend-metric-grid article {
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid #eeeeee;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.trend-metric-grid span,
+.breakdown-row span {
+  color: #f0f0f0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.biometric-trends-screen .form-section-title {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.trend-metric-grid strong,
+.breakdown-row strong {
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: clamp(20px, 2.2vw, 24px);
+  line-height: 1.1;
+}
+
+.breakdown-list {
+  display: grid;
+  gap: 10px;
+}
+
+.breakdown-row {
+  align-items: center;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 35%);
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+}
+
+.chart-frame {
+  align-items: center;
+  background: var(--trend-panel);
+  border: 1px solid rgb(255 255 255 / 26%);
+  color: #ffffff;
+  display: grid;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  justify-items: center;
+  min-height: 340px;
+  overflow: hidden;
+  padding: 12px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.chart-svg-wrapper,
+.chart-svg-wrapper svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  width: 100%;
+}
+
+.trends-button {
+  justify-self: center;
+  margin-top: 28px;
+  min-width: 360px;
+}
+
+.target-exercise-note {
+  color: #d7d7d7;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  margin: 18px 0 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.target-exercise-note strong {
+  color: #fff;
 }
 
 .metric-grid {
@@ -1087,11 +1462,93 @@ b {
 }
 
 .heart-rate-results p,
-.target-result p {
+.target-result p,
+.target-exercise-results p {
   color: #e7e7e7;
   font-size: 20px;
   line-height: 1.35;
   margin: 0;
+}
+
+.recommendation-list {
+  display: grid;
+  gap: 14px;
+}
+
+.recommendation-card {
+  background: #0f0f0f;
+  border: 1px solid #4a4a4a;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.recommendation-card h4 {
+  font-family: Arial, sans-serif;
+  font-size: 24px;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.recommendation-card span {
+  background: var(--recommendation-muscle-color, var(--accent));
+  border-radius: 5px;
+  color: var(--recommendation-muscle-text-color, #fff);
+  display: inline-block;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  margin-top: 8px;
+  padding: 5px 10px;
+  text-transform: uppercase;
+}
+
+.recommendation-card dl {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.recommendation-card dt {
+  color: var(--muted);
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.recommendation-card dd {
+  font-family: Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  margin: 4px 0 0;
+  text-transform: capitalize;
+}
+
+.empty-recommendations {
+  border: 1px solid #4a4a4a;
+  padding: 18px;
+}
+
+.biometric-trends-screen .biometric-date-row,
+.biometric-trends-screen .biometric-date-row span,
+.biometric-trends-screen #biometricTrendMessage,
+.biometric-trends-screen .trend-hero strong {
+  font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.biometric-trends-screen .workout-header h1,
+.biometric-trends-screen .biometric-tabbar button,
+.biometric-trends-screen .trend-metric-grid strong,
+.biometric-trends-screen .breakdown-row strong,
+.biometric-trends-screen .form-section-title,
+.biometric-trends-screen .trend-hero span,
+.biometric-trends-screen .trend-hero small,
+.biometric-trends-screen .trend-metric-grid span,
+.biometric-trends-screen .breakdown-row span {
+  font-family: Arial, sans-serif !important;
 }
 
 dialog {
@@ -1287,13 +1744,20 @@ dialog div {
   }
 
   .heart-rate-layout,
+  .target-muscle-layout,
+  .biometric-trends-layout,
   .metric-grid {
     grid-template-columns: 1fr;
   }
 
   .workout-form label,
   .exercise-block,
+  .cardio-block,
   .intensity {
+    grid-template-columns: 1fr;
+  }
+
+  .cardio-fields {
     grid-template-columns: 1fr;
   }
 
